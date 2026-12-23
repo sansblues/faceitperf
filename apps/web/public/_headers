@@ -1,0 +1,10 @@
+# Built files are named after their content, so one never changes.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/hltv/*
+  Cache-Control: public, max-age=2592000
+
+/*
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

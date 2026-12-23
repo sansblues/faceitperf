@@ -1,0 +1,4 @@
+# The app's own addresses. Anything else unknown gets 404.html, with a status that says so: a missing
+# script answered with a page would break the tabs left open over a deploy.
+/players/* / 200
+/matches/* / 200

@@ -60,10 +60,52 @@ function normalizeMapStats(x: PlayerMapStatsInput): MapStats {
 
 function safeNumber(x: string | undefined) {
 	if (x === undefined) return undefined;
-	return Number(x);
+	// An empty or unreadable figure is a missing one, to be estimated, not a zero.
+	const number = x.trim() === "" ? Number.NaN : Number(x);
+	return Number.isFinite(number) ? number : undefined;
 }
 
 function computePlayerPerformance(stats: MapStats[]): PlayerPerformance {
+	const total = {
+		kills: 0,
+		deaths: 0,
+		damage: 0,
+		rounds: 0,
+		ratingAssists: 0,
+		doubleKills: 0,
+		tripleKills: 0,
+		quadroKills: 0,
+		pentaKills: 0,
+	};
+	for (const x of stats) {
+		const { rounds, kills, assists, deaths, tripleKills, quadroKills, pentaKills } = x;
+
+		const kpr = divide(kills, rounds);
+		// CS2 counts about 60% of the flash assists that CS:GO leaves out, and the fits take
+		// assists the CS2 way.
+		const ratingAssists = x.csgo ? assists * 1.16 : assists;
+
+		const adr =
+			x.adr ?? estimateAdr(x.csgo, kpr, divide(ratingAssists, rounds), divide(deaths, rounds));
+		const doubleKills =
+			x.doubleKills ??
+			estimateDoubleKpr(
+				kpr,
+				divide(tripleKills, rounds),
+				divide(quadroKills, rounds),
+				divide(pentaKills, rounds),
+			) * rounds;
+
+		total.kills += kills;
+		total.rounds += rounds;
+		total.damage += adr * rounds;
+		total.ratingAssists += ratingAssists;
+		total.deaths += deaths;
+		total.doubleKills += doubleKills;
+		total.tripleKills += tripleKills;
+		total.quadroKills += quadroKills;
+		total.pentaKills += pentaKills;
+	}
 	const {
 		kills,
 		deaths,
@@ -74,60 +116,7 @@ function computePlayerPerformance(stats: MapStats[]): PlayerPerformance {
 		tripleKills,
 		quadroKills,
 		pentaKills,
-	} = stats.reduce<{
-		kills: number;
-		ratingAssists: number;
-		deaths: number;
-		rounds: number;
-		damage: number;
-		doubleKills: number;
-		tripleKills: number;
-		quadroKills: number;
-		pentaKills: number;
-	}>(
-		(total, x) => {
-			const { rounds, kills, assists, deaths, tripleKills, quadroKills, pentaKills } = x;
-
-			const kpr = divide(kills, rounds);
-			// CS2 counts about 60% of the flash assists that CS:GO leaves out, and the fits take
-			// assists the CS2 way.
-			const ratingAssists = x.csgo ? assists * 1.16 : assists;
-
-			const adr =
-				x.adr ?? estimateAdr(x.csgo, kpr, divide(ratingAssists, rounds), divide(deaths, rounds));
-			const doubleKills =
-				x.doubleKills ??
-				estimateDoubleKpr(
-					kpr,
-					divide(tripleKills, rounds),
-					divide(quadroKills, rounds),
-					divide(pentaKills, rounds),
-				) * rounds;
-
-			total.kills += kills;
-			total.rounds += rounds;
-			total.damage += adr * rounds;
-			total.ratingAssists += ratingAssists;
-			total.deaths += deaths;
-			total.doubleKills += doubleKills;
-			total.tripleKills += tripleKills;
-			total.quadroKills += quadroKills;
-			total.pentaKills += pentaKills;
-
-			return total;
-		},
-		{
-			kills: 0,
-			deaths: 0,
-			damage: 0,
-			rounds: 0,
-			ratingAssists: 0,
-			doubleKills: 0,
-			tripleKills: 0,
-			quadroKills: 0,
-			pentaKills: 0,
-		},
-	);
+	} = total;
 
 	const kd = divide(kills, deaths);
 	const kpr = divide(kills, rounds);
@@ -136,8 +125,9 @@ function computePlayerPerformance(stats: MapStats[]): PlayerPerformance {
 	const mkpr = divide(doubleKills + tripleKills + quadroKills + pentaKills, rounds);
 	const ratingApr = divide(ratingAssists, rounds);
 
-	const kast = stats.length > 0 ? estimateKast(kpr, ratingApr, dpr) : 0;
-	const rating = stats.length > 0 ? estimateRating(kpr, ratingApr, dpr, adr, mkpr) : 0;
+	// Without a round played, as in a forfeit, there's nothing to rate.
+	const kast = rounds > 0 ? estimateKast(kpr, ratingApr, dpr) : 0;
+	const rating = rounds > 0 ? estimateRating(kpr, ratingApr, dpr, adr, mkpr) : 0;
 
 	return { kills, deaths, adr, kd, dpr, kpr, kast, rating };
 }

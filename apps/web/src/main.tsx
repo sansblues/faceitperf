@@ -2,13 +2,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Component, type PropsWithChildren } from "react";
 import { createRoot } from "react-dom/client";
 import ReactGA from "react-ga4";
-
+import { PageMessage } from "~/pages/not-found";
 import { Routes } from "~/pages/routes";
 import { Env } from "~/shared/env";
 import { assert } from "~/shared/lib/assert";
 import { language, translate } from "~/shared/lib/language";
 import { queryClient } from "~/shared/lib/query";
-import { Center, TooltipProvider } from "~/shared/ui";
+import { TooltipProvider } from "~/shared/ui";
 import "~/globals.css";
 
 ReactGA.initialize(Env.VITE_GA_MEASUREMENT_ID);
@@ -23,26 +23,23 @@ const t = translate({
 // Without it, any render error (Google Translate rewriting the page is a common one) leaves
 // a blank screen. React still logs the error itself.
 class ErrorBoundary extends Component<PropsWithChildren, { hasError: boolean }> {
-	state = { hasError: false };
+	override state = { hasError: false };
 
 	static getDerivedStateFromError() {
 		return { hasError: true };
 	}
 
-	render() {
+	override render() {
 		if (!this.state.hasError) return this.props.children;
 
 		return (
-			<Center className="min-h-dvh flex-col gap-4 px-4 text-center">
-				<h1 className="text-2xl">{t.title}</h1>
-				<button
-					type="button"
-					onClick={() => window.location.reload()}
-					className="text-primary-foreground"
-				>
-					{t.reload}
-				</button>
-			</Center>
+			// With the app gone there's no header above it, so it sits in the middle of the window.
+			<div className="flex min-h-dvh items-center">
+				<PageMessage
+					heading={t.title}
+					action={{ label: t.reload, onClick: () => window.location.reload() }}
+				/>
+			</div>
 		);
 	}
 }

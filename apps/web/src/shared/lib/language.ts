@@ -1,3 +1,5 @@
+import { storage } from "./storage";
+
 export const Languages = ["en", "ru"] as const;
 export type Language = (typeof Languages)[number];
 
@@ -12,13 +14,14 @@ const browserLanguage: Language =
 
 /** The interface language: the visitor's pick from the help menu, or else the browser's. */
 export const language: Language =
-	Languages.find((x) => x === localStorage.getItem(LanguageKey)) ?? browserLanguage;
+	Languages.find((x) => x === storage.get(LanguageKey)) ?? browserLanguage;
 
 /**
- * The locale for dates and numbers. The browser's own keeps its regional format (en-GB writes
- * 16/10/2026), unless the visitor picked a language the browser isn't set to.
+ * The locale for dates and numbers: the browser's own of this language, to keep its regional format
+ * (en-GB writes 16/10/2026), and never one of another language than the text around them.
  */
-export const locale = language === browserLanguage ? undefined : language;
+export const locale: string =
+	navigator.languages.find((x) => x.split("-")[0] === language) ?? language;
 
 /** A text in the interface language. The Russian one has to cover everything the English one has. */
 export function translate<T>(text: { en: T; ru: NoInfer<T> }): T {
@@ -27,6 +30,6 @@ export function translate<T>(text: { en: T; ru: NoInfer<T> }): T {
 
 // The language is read once, when the app starts, so a switch reloads the page.
 export function switchLanguage(to: Language) {
-	localStorage.setItem(LanguageKey, to);
+	storage.set(LanguageKey, to);
 	window.location.reload();
 }

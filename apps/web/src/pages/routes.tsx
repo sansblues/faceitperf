@@ -1,21 +1,25 @@
 import { useEffect, useRef } from "react";
 import { Route, Switch, useLocation } from "wouter";
-import { ProfileSearch } from "~/features/profile";
 import { useScrollRestoration } from "~/shared/lib/history-state";
+import { Layout } from "./layout";
 import { MatchPage } from "./match";
 import { NotFoundPage } from "./not-found";
+import { PlayerPage } from "./player";
 
 export const Routes: React.FC = () => {
 	useScrollRestoration();
 	useFocusOnNavigation();
 
 	return (
-		<Switch>
-			<Route path="/" component={ProfileSearch} />
-			<Route path="/players/:username" component={ProfileSearch} />
-			<Route path="/matches/:matchId" component={MatchPage} />
-			<Route component={NotFoundPage} />
-		</Switch>
+		// One frame for every page, so its header and <main> stay as pages change.
+		<Layout>
+			<Switch>
+				<Route path="/" component={PlayerPage} />
+				<Route path="/players/:username" component={PlayerPage} />
+				<Route path="/matches/:matchId" component={MatchPage} />
+				<Route component={NotFoundPage} />
+			</Switch>
+		</Layout>
 	);
 };
 

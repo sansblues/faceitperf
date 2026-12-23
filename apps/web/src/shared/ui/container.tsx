@@ -5,6 +5,7 @@ export const Container: React.FC<
 		className?: string;
 	}
 > = ({ children, className }) => (
-	// Keep "max-width" in sync with `--breakpoint-md` CSS variable.
-	<div className={cn("w-full max-w-[1024px] px-4 sm:px-8 mx-auto", className)}>{children}</div>
+	<div className={cn("w-full max-w-(--breakpoint-md) px-4 sm:px-8 mx-auto", className)}>
+		{children}
+	</div>
 );
