@@ -3,7 +3,8 @@
 	"private": true,
 	"scripts": {
 		"typecheck": "pnpm --filter web --filter rating --filter assets run typecheck",
-		"lint": "biome check ."
+		"lint": "biome check .",
+		"test": "pnpm --filter web run test"
 	},
 	"author": "Ansat Euler <ansat.euler@gmail.com>",
 	"license": "MIT",
