@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 
 /**
@@ -8,13 +8,10 @@ import { useLocation } from "wouter";
 export function useHistoryState<T>(key: string, initial: T) {
 	const [value, setValue] = useState<T>(() => window.history.state?.[key] ?? initial);
 
-	const set = useCallback(
-		(next: T) => {
-			patchHistoryState({ [key]: next });
-			setValue(next);
-		},
-		[key],
-	);
+	const set = (next: T) => {
+		patchHistoryState({ [key]: next });
+		setValue(next);
+	};
 
 	return [value, set] as const;
 }
@@ -39,8 +36,19 @@ export function useScrollRestoration() {
 			);
 		};
 
+		// A click can open another page before the pause ends, so it saves at once: before the link
+		// handles it, while this entry is still the current one.
+		const saveNow = () => {
+			window.clearTimeout(saveTimer.current);
+			patchHistoryState({ scrollY: window.scrollY });
+		};
+
 		window.addEventListener("scroll", save, { passive: true });
-		return () => window.removeEventListener("scroll", save);
+		window.addEventListener("click", saveNow, true);
+		return () => {
+			window.removeEventListener("scroll", save);
+			window.removeEventListener("click", saveNow, true);
+		};
 	}, []);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every navigation, which `location` marks

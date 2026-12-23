@@ -3,41 +3,35 @@ import type * as React from "react";
 import { createContext, useContext, useState } from "react";
 
 import { cn } from "~/shared/lib/cn";
+import { Floating } from "./styles";
 
-function TooltipProvider({
+export const TooltipProvider: React.FC<React.ComponentProps<typeof TooltipPrimitive.Provider>> = ({
 	delayDuration = 300,
 	...props
-}: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
-	return (
-		<TooltipPrimitive.Provider
-			data-slot="tooltip-provider"
-			delayDuration={delayDuration}
-			{...props}
-		/>
-	);
-}
+}) => <TooltipPrimitive.Provider delayDuration={delayDuration} {...props} />;
 
 const TooltipOpenContext = createContext<(open: boolean) => void>(() => {});
 
-function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+export const Tooltip: React.FC<React.ComponentProps<typeof TooltipPrimitive.Root>> = ({
+	...props
+}) => {
 	const [open, setOpen] = useState(false);
 
 	return (
 		<TooltipOpenContext.Provider value={setOpen}>
-			<TooltipPrimitive.Root data-slot="tooltip" open={open} onOpenChange={setOpen} {...props} />
+			<TooltipPrimitive.Root open={open} onOpenChange={setOpen} {...props} />
 		</TooltipOpenContext.Provider>
 	);
-}
+};
 
-function TooltipTrigger({
+export const TooltipTrigger: React.FC<React.ComponentProps<typeof TooltipPrimitive.Trigger>> = ({
 	className,
 	...props
-}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+}) => {
 	const setOpen = useContext(TooltipOpenContext);
 
 	return (
 		<TooltipPrimitive.Trigger
-			data-slot="tooltip-trigger"
 			className={cn("cursor-help", className)}
 			// Touch has no hover, and Radix closes a tooltip on click, so a tap opens it instead.
 			onClick={(ev) => {
@@ -47,32 +41,27 @@ function TooltipTrigger({
 			{...props}
 		/>
 	);
-}
+};
 
-function TooltipContent({
+export const TooltipContent: React.FC<React.ComponentProps<typeof TooltipPrimitive.Content>> = ({
 	className,
-	sideOffset = 0,
+	sideOffset = 4,
 	collisionPadding = 8,
 	children,
 	...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content>) {
-	return (
-		<TooltipPrimitive.Portal>
-			<TooltipPrimitive.Content
-				data-slot="tooltip-content"
-				sideOffset={sideOffset}
-				collisionPadding={collisionPadding}
-				className={cn(
-					"bg-card text-foreground animate-in fade-in-0 zoom-in-97 duration-125 ease-out data-[state=instant-open]:animate-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-97 data-[state=closed]:duration-100 z-50 w-fit origin-(--radix-tooltip-content-transform-origin) rounded-xs px-3 py-1.5 text-xs text-balance",
-					className,
-				)}
-				{...props}
-			>
-				{children}
-				<TooltipPrimitive.Arrow className="bg-card fill-card z-50 size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px]" />
-			</TooltipPrimitive.Content>
-		</TooltipPrimitive.Portal>
-	);
-}
-
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };
+}) => (
+	<TooltipPrimitive.Portal>
+		<TooltipPrimitive.Content
+			sideOffset={sideOffset}
+			collisionPadding={collisionPadding}
+			className={cn(
+				Floating,
+				"data-[state=instant-open]:animate-none w-fit max-w-(--radix-tooltip-content-available-width) origin-(--radix-tooltip-content-transform-origin) px-3 py-1.5 text-xs text-balance",
+				className,
+			)}
+			{...props}
+		>
+			{children}
+		</TooltipPrimitive.Content>
+	</TooltipPrimitive.Portal>
+);

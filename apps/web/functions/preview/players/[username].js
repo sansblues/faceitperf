@@ -1,5 +1,4 @@
-import { addMonths } from "date-fns";
-import { aggregatePlayerPerformance } from "../../../src/features/stats";
+import { aggregatePlayerPerformance } from "../../../src/entities/stats";
 
 // A profile's link preview in Telegram, Discord and the like. Their crawlers don't run the app, so
 // the photo and stats go into the page's meta tags here. Every Function request counts against the
@@ -45,6 +44,7 @@ export async function onRequest({ request, params, env }) {
 	const res = new Response(rewriter.transform(page).body, page);
 	// The tag names the plain page, and a crawler that cached that one would take this for it.
 	res.headers.delete("ETag");
+	res.headers.set("Cache-Control", "public, max-age=600");
 	return res;
 }
 
@@ -52,18 +52,20 @@ async function fetchPreview(username, env) {
 	const player = await fetchPlayer(username, env);
 	if (!player) return null;
 
-	return { player, maps: await fetchLastMonthMaps(player.player_id, env) };
+	return { player, maps: await fetchRecentMaps(player.player_id, env) };
 }
 
-// FACEIT's lookup is case-sensitive. A link typed by hand ("s1mple" for "S1mple") gets the same
-// spellings the profile tries before its search.
+// FACEIT's lookup is case-sensitive. A link typed by hand ("s1mple" or "S1MPLE" for "S1mple") gets
+// the same spellings the profile tries before its search.
 async function fetchPlayer(username, env) {
 	const exact = await faceit(`players?nickname=${encodeURIComponent(username)}`, env);
 	if (exact) return exact;
 
+	const lower = username.toLowerCase();
 	const spellings = new Set([
 		username.charAt(0).toUpperCase() + username.slice(1),
-		username.toLowerCase(),
+		lower.charAt(0).toUpperCase() + lower.slice(1),
+		lower,
 		username.toUpperCase(),
 	]);
 	spellings.delete(username);
@@ -73,10 +75,10 @@ async function fetchPlayer(username, env) {
 	return respelled.find((x) => x !== null) ?? null;
 }
 
-// The profile's "Last month" filter, over the 5v5 maps it rates. The whole history, which the
+// The profile's "Last 30 days" filter, over the 5v5 maps it rates. The whole history, which the
 // profile opens with, takes seconds to download and more CPU than the free plan allows.
-async function fetchLastMonthMaps(playerId, env) {
-	const start = addMonths(new Date(), -1);
+async function fetchRecentMaps(playerId, env) {
+	const start = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 	const maps = [];
 
 	while (true) {
@@ -99,13 +101,16 @@ function describe(player, maps) {
 	if (maps.length === 0) return level;
 
 	const { rating, kd, adr, kast } = aggregatePlayerPerformance(maps);
-	const stats = `Last month: ${rating.toFixed(2)} rating, ${kd.toFixed(2)} K/D, ${adr.toFixed(1)} ADR, ${kast.toFixed(1)}% KAST.`;
+	const stats = `Last 30 days: ${rating.toFixed(2)} rating, ${kd.toFixed(2)} K/D, ${adr.toFixed(1)} ADR, ${kast.toFixed(1)}% KAST.`;
 	return level ? `${level} ${stats}` : stats;
 }
 
+// The server's own key, apart from the one the browser gets, if it was given one.
+const faceitKey = (env) => env.FACEIT_API_KEY ?? env.VITE_FACEIT_API_KEY;
+
 async function faceit(path, env) {
 	const res = await fetch(`https://open.faceit.com/data/v4/${path}`, {
-		headers: { Authorization: `Bearer ${env.VITE_FACEIT_API_KEY}` },
+		headers: { Authorization: `Bearer ${faceitKey(env)}` },
 	});
 	if (res.status === 404) return null;
 	if (!res.ok) throw new Error(`FACEIT answered ${res.status} for ${path}`);

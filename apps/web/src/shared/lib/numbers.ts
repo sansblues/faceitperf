@@ -6,7 +6,8 @@ export function clamp(val: number, min: number = -Infinity, max: number = Infini
 
 export function toSignedString(n: number): string {
 	if (n === 0) return "0";
-	const sign = n > 0 ? "+" : "-";
+	// A real minus, as wide as the plus, so signed figures line up.
+	const sign = n > 0 ? "+" : "−";
 	return `${sign}${Math.abs(n)}`;
 }
 

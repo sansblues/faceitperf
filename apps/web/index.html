@@ -29,16 +29,28 @@
 			rel="preload"
 			as="font"
 			type="font/woff2"
-			href="/src/shared/assets/fonts/BricolageGrotesque/BricolageGrotesque.woff2"
+			href="/src/shared/assets/fonts/Geist/Geist-latin.woff2"
 			crossorigin
 		/>
 
-		<script
-			async
-			src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3798595867061124"
-			crossorigin="anonymous"
-		></script>
-
+		<link rel="preconnect" href="https://open.faceit.com" crossorigin />
+		<script>
+			// The lookup of the player a page is opened on starts here, rather than once the app has
+			// downloaded and run. The app picks the answer up (see entities/player.ts).
+			(() => {
+				const path = location.pathname.match(/^\/players\/([\w%-]+)$/);
+				if (!path) return;
+				const nickname = decodeURIComponent(path[1]);
+				window.earlyLookup = {
+					nickname,
+					response: fetch(
+						"%VITE_FACEIT_API_URL%".replace(/\/?$/, "/players?nickname=") +
+							encodeURIComponent(nickname),
+						{ headers: { Authorization: "Bearer %VITE_FACEIT_API_KEY%" } },
+					).catch(() => null),
+				};
+			})();
+		</script>
 		<link rel="apple-touch-icon" sizes="180x180" href="/favicon/apple-touch-icon.png" />
 		<link rel="icon" type="image/png" sizes="32x32" href="/favicon/favicon-32x32.png" />
 		<link rel="icon" type="image/png" sizes="16x16" href="/favicon/favicon-16x16.png" />
