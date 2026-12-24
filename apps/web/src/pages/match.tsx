@@ -513,10 +513,9 @@ const MatchFacts: React.FC<{
 	);
 };
 
-// On a phone, the tables' own striped rows; on a computer the rows step aside, and each fact
-// becomes a column of its own.
+// Rows on a phone, columns on a computer.
 const FactsRowClassName =
-	"flex items-center gap-2 px-4 py-2 max-sm:text-dense whitespace-nowrap odd:bg-card/50 even:bg-card border-b border-border last:border-0 sm:contents";
+	"flex items-center gap-2 px-4 py-2 max-sm:text-dense whitespace-nowrap bg-card/50 border-b border-border last:border-0 sm:contents";
 
 // The divider before each column, in the tables' row lines; the first one's falls just outside
 // the bar and is cut off.
